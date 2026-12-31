@@ -52,20 +52,10 @@
     }
     .icon.warn { background: #fef3c7; color: #b45309; }
     .icon.err { background: #fee2e2; color: #dc2626; }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 23px;
-      line-height: 1.25;
-      color: #0f766e;
-    }
+    h1 { margin: 0 0 8px; font-size: 23px; line-height: 1.25; color: #0f766e; }
     h1.warn { color: #b45309; }
     h1.err { color: #dc2626; }
-    p {
-      color: #475569;
-      line-height: 1.5;
-      margin: 8px 0 0;
-      font-size: 15px;
-    }
+    p { color: #475569; line-height: 1.5; margin: 8px 0 0; font-size: 15px; }
     .box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -81,7 +71,8 @@
     .row strong { color: #0f172a; }
     .btn {
       display: none;
-      margin-top: 18px;
+      width: 100%;
+      margin-top: 14px;
       padding: 14px 18px;
       border-radius: 12px;
       background: #0f766e;
@@ -89,13 +80,29 @@
       text-decoration: none;
       font-weight: 700;
       font-size: 15px;
-      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.25);
+      border: none;
+      cursor: pointer;
     }
-    .foot {
-      margin-top: 18px;
-      font-size: 12px;
-      color: #94a3b8;
+    .btn.secondary {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
     }
+    .btn.danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .link-btn {
+      display: none;
+      background: none;
+      border: none;
+      margin-top: 14px;
+      color: #64748b;
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .foot { margin-top: 18px; font-size: 12px; color: #94a3b8; }
   </style>
 </head>
 <body>
@@ -107,38 +114,87 @@
 
     <section id="details" class="box"></section>
     <a id="gcalBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer">Agregar a Google Calendar</a>
+    <a id="rescheduleBtn" class="btn secondary" href="#" rel="noopener noreferrer">Elegir otro horario (Reprogramar)</a>
+    <a id="waBtn" class="btn secondary" href="#" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+    <button id="cancelConfirmBtn" class="btn danger" type="button">Confirmar cancelación del turno</button>
+    <button id="showCancelLink" class="link-btn" type="button">¿No podés asistir? Cancelar o reprogramar</button>
     <div class="foot">Podés cerrar esta pestaña cuando quieras.</div>
   </main>
 
   <script>
     (function () {
+      var FUNCTION_URL = "https://aljhpvprnrrjzcukxlly.supabase.co/functions/v1/confirm-appointment";
       var params = new URLSearchParams(window.location.search);
+      var mode = params.get("mode") || "confirm";
       var status = params.get("status") || "confirmed";
+      var token = params.get("token") || "";
       var title = params.get("title") || "";
       var date = params.get("date") || "";
       var time = params.get("time") || "";
       var agenda = params.get("agenda") || "";
       var addr = params.get("addr") || "";
       var gcal = params.get("gcal") || "";
+      var reschedule = params.get("reschedule") || "";
+      var wa = params.get("wa") || "";
 
       var iconEl = document.getElementById("icon");
       var headingEl = document.getElementById("heading");
       var messageEl = document.getElementById("message");
       var detailsEl = document.getElementById("details");
       var gcalEl = document.getElementById("gcalBtn");
+      var rescheduleEl = document.getElementById("rescheduleBtn");
+      var waEl = document.getElementById("waBtn");
+      var cancelBtn = document.getElementById("cancelConfirmBtn");
+      var showCancelLink = document.getElementById("showCancelLink");
 
-      if (status === "already") {
-        document.title = "Turno confirmado · Agenda Plus";
-        iconEl.textContent = "✓";
-        headingEl.textContent = "¡Tu turno ya estaba confirmado!";
-        messageEl.textContent = "Tu confirmación ya fue registrada. ¡Te esperamos!";
-      } else if (status === "cancelled") {
+      function showManageUI() {
+        iconEl.textContent = "?";
+        iconEl.className = "icon warn";
+        headingEl.textContent = "Gestionar turno";
+        headingEl.className = "warn";
+        messageEl.textContent = "Podés cancelar este turno para liberar el horario o elegir una nueva fecha.";
+        gcalEl.style.display = "none";
+        showCancelLink.style.display = "none";
+        if (token) cancelBtn.style.display = "block";
+        if (reschedule && /^https:\/\/kiwi-404\.github\.io\//i.test(reschedule)) {
+          rescheduleEl.href = reschedule;
+          rescheduleEl.style.display = "block";
+        }
+        if (wa) {
+          waEl.href = "https://wa.me/" + wa + "?text=" + encodeURIComponent("Hola! Necesito reprogramar mi turno del " + date + " a las " + time + " hs.");
+          waEl.style.display = "block";
+        }
+      }
+
+      function showCancelledUI() {
         document.title = "Turno cancelado · Agenda Plus";
         iconEl.textContent = "!";
         iconEl.className = "icon warn";
         headingEl.textContent = "Este turno fue cancelado";
         headingEl.className = "warn";
-        messageEl.textContent = "El turno ya figura como cancelado. Si necesitás reprogramar, contactate con el local.";
+        messageEl.textContent = "El horario quedó liberado. Si querés reprogramar, elegí otro horario o escribinos.";
+        gcalEl.style.display = "none";
+        cancelBtn.style.display = "none";
+        showCancelLink.style.display = "none";
+        if (reschedule && /^https:\/\/kiwi-404\.github\.io\//i.test(reschedule)) {
+          rescheduleEl.href = reschedule;
+          rescheduleEl.style.display = "block";
+        }
+        if (wa) {
+          waEl.href = "https://wa.me/" + wa + "?text=" + encodeURIComponent("Hola! Acabo de cancelar mi turno del " + date + " a las " + time + " hs. ¿Podemos reprogramar?");
+          waEl.style.display = "block";
+        }
+      }
+
+      if (mode === "manage" && status !== "cancelled") {
+        showManageUI();
+      } else if (status === "already") {
+        document.title = "Turno confirmado · Agenda Plus";
+        iconEl.textContent = "✓";
+        headingEl.textContent = "¡Tu turno ya estaba confirmado!";
+        messageEl.textContent = "Tu confirmación ya fue registrada. ¡Te esperamos!";
+      } else if (status === "cancelled") {
+        showCancelledUI();
       } else if (status === "invalid") {
         document.title = "Enlace inválido · Agenda Plus";
         iconEl.textContent = "✕";
@@ -159,7 +215,7 @@
         iconEl.className = "icon err";
         headingEl.textContent = "Ocurrió un error";
         headingEl.className = "err";
-        messageEl.textContent = "No pudimos procesar la confirmación en este momento.";
+        messageEl.textContent = "No pudimos procesar la solicitud en este momento.";
       } else {
         document.title = "Turno confirmado · Agenda Plus";
         iconEl.textContent = "✓";
@@ -187,10 +243,45 @@
         });
       }
 
-      if (gcal && /^https:\/\/calendar\.google\.com\//i.test(gcal)) {
-        gcalEl.href = gcal;
-        gcalEl.style.display = "block";
+      if (mode !== "manage" && status !== "cancelled" && status !== "invalid" && status !== "not_found" && status !== "error") {
+        if (gcal && /^https:\/\/calendar\.google\.com\//i.test(gcal)) {
+          gcalEl.href = gcal;
+          gcalEl.style.display = "block";
+        }
+        if (token) {
+          showCancelLink.style.display = "inline-block";
+        }
       }
+
+      showCancelLink.addEventListener("click", showManageUI);
+
+      cancelBtn.addEventListener("click", function () {
+        if (!token) return;
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = "Cancelando...";
+        fetch(FUNCTION_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token, action: "cancel" })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.ok) {
+              if (data.reschedule_url) reschedule = data.reschedule_url;
+              if (data.wa) wa = data.wa;
+              showCancelledUI();
+            } else {
+              cancelBtn.disabled = false;
+              cancelBtn.textContent = "Confirmar cancelación del turno";
+              alert((data && data.error) || "No se pudo cancelar el turno.");
+            }
+          })
+          .catch(function () {
+            cancelBtn.disabled = false;
+            cancelBtn.textContent = "Confirmar cancelación del turno";
+            alert("Error de conexión al cancelar.");
+          });
+      });
     })();
   </script>
 </body>

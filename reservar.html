@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reservar turno · Agenda Plus</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 18px 14px 40px;
+      background: linear-gradient(160deg, #0b161a 0%, #102a30 100%);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .container { max-width: 480px; margin: 0 auto; }
+    .card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+    .sub { color: #475569; font-size: 14px; margin: 0 0 6px; line-height: 1.45; }
+    .step-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f766e;
+      margin: 18px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .svc-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      margin-bottom: 8px;
+      border-radius: 14px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 14px;
+      color: #0f172a;
+    }
+    .svc-btn.active {
+      border-color: #0f766e;
+      background: #f0fdfa;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .slot-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .slot-btn.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      font-size: 15px;
+      margin-bottom: 10px;
+      font-family: inherit;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: none;
+      background: #0f766e;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 6px;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hint { font-size: 13px; color: #64748b; }
+    .err {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-top: 10px;
+      display: none;
+    }
+    .ok-box { text-align: center; display: none; }
+    .ok-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ccfbf1;
+      color: #0f766e;
+      font-size: 28px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="mainCard" class="card">
+      <div class="badge">AGENDA PLUS · RESERVA ONLINE</div>
+      <h1 id="agendaName">Cargando agenda...</h1>
+      <p id="agendaDesc" class="sub"></p>
+      <p id="agendaAddr" class="sub"></p>
+
+      <div id="bookingFormArea" style="display:none;">
+        <div id="servicesSection">
+          <div class="step-title">1. Elegí el servicio</div>
+          <div id="servicesList"></div>
+        </div>
+
+        <div class="step-title">2. Elegí día y horario</div>
+        <input id="dateInput" type="date" />
+        <div id="slotsStatus" class="hint">Elegí una fecha para ver horarios disponibles.</div>
+        <div id="slotsGrid" class="slots"></div>
+
+        <div class="step-title">3. Tus datos</div>
+        <input id="nameInput" type="text" placeholder="Nombre y apellido *" />
+        <input id="phoneInput" type="tel" placeholder="WhatsApp / Teléfono *" />
+        <input id="emailInput" type="email" placeholder="Correo electrónico (para confirmación)" />
+        <textarea id="notesInput" rows="2" placeholder="Nota o comentario (opcional)"></textarea>
+
+        <div id="formErr" class="err"></div>
+        <button id="submitBtn" class="primary-btn" type="button">Reservar turno</button>
+      </div>
+
+      <div id="successArea" class="ok-box">
+        <div class="ok-icon">✓</div>
+        <h1>¡Reserva confirmada!</h1>
+        <p id="successSummary" class="sub"></p>
+        <a id="gcalLink" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer">Agregar a Google Calendar</a>
+      </div>
+
+      <div id="loadErr" class="err"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ENDPOINT = "https://aljhpvprnrrjzcukxlly.supabase.co/functions/v1/public-booking";
+      var params = new URLSearchParams(window.location.search);
+      var slug = params.get("slug") || "";
+
+      var agendaNameEl = document.getElementById("agendaName");
+      var agendaDescEl = document.getElementById("agendaDesc");
+      var agendaAddrEl = document.getElementById("agendaAddr");
+      var formArea = document.getElementById("bookingFormArea");
+      var servicesSection = document.getElementById("servicesSection");
+      var servicesList = document.getElementById("servicesList");
+      var dateInput = document.getElementById("dateInput");
+      var slotsStatus = document.getElementById("slotsStatus");
+      var slotsGrid = document.getElementById("slotsGrid");
+      var submitBtn = document.getElementById("submitBtn");
+      var formErr = document.getElementById("formErr");
+      var loadErr = document.getElementById("loadErr");
+      var successArea = document.getElementById("successArea");
+      var successSummary = document.getElementById("successSummary");
+      var gcalLink = document.getElementById("gcalLink");
+
+      var selectedService = null;
+      var selectedTime = "";
+
+      if (!slug) {
+        agendaNameEl.textContent = "Enlace incompleto";
+        loadErr.textContent = "Falta el identificador de la agenda en el enlace.";
+        loadErr.style.display = "block";
+        return;
+      }
+
+      var today = new Date();
+      var pad = function (n) { return String(n).padStart(2, "0"); };
+      var todayStr = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
+      dateInput.min = todayStr;
+      dateInput.value = todayStr;
+
+      function loadSlots() {
+        selectedTime = "";
+        slotsGrid.innerHTML = "";
+        slotsStatus.textContent = "Buscando horarios libres...";
+        var dur = selectedService ? selectedService.duration_minutes : 45;
+        fetch(ENDPOINT + "?slug=" + encodeURIComponent(slug) + "&date=" + encodeURIComponent(dateInput.value) + "&duration=" + dur)
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              slotsStatus.textContent = (res.d && res.d.error) || "No se pudo cargar.";
+              return;
+            }
+            var slots = res.d.slots || [];
+            if (slots.length === 0) {
+              slotsStatus.textContent = "No hay horarios disponibles para este día. Probá otra fecha.";
+              return;
+            }
+            slotsStatus.textContent = "Tocá un horario disponible:";
+            slots.forEach(function (timeStr) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "slot-btn";
+              b.textContent = timeStr;
+              b.addEventListener("click", function () {
+                selectedTime = timeStr;
+                document.querySelectorAll(".slot-btn").forEach(function (el) { el.classList.remove("active"); });
+                b.classList.add("active");
+              });
+              slotsGrid.appendChild(b);
+            });
+          })
+          .catch(function () {
+            slotsStatus.textContent = "Error al consultar disponibilidad.";
+          });
+      }
+
+      fetch(ENDPOINT + "?slug=" + encodeURIComponent(slug) + "&date=" + encodeURIComponent(todayStr))
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            agendaNameEl.textContent = "No disponible";
+            loadErr.textContent = (res.d && res.d.error) || "Agenda no disponible.";
+            loadErr.style.display = "block";
+            return;
+          }
+          var ag = res.d.agenda;
+          document.title = "Reservar en " + ag.name + " · Agenda Plus";
+          agendaNameEl.textContent = ag.name;
+          agendaDescEl.textContent = ag.description || "";
+          agendaAddrEl.textContent = ag.address ? "📍 " + ag.address : "";
+          formArea.style.display = "block";
+
+          var svcs = res.d.services || [];
+          if (svcs.length === 0) {
+            servicesSection.style.display = "none";
+          } else {
+            svcs.forEach(function (svc, idx) {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "svc-btn" + (idx === 0 ? " active" : "");
+              if (idx === 0) selectedService = svc;
+              var left = document.createElement("span");
+              left.innerHTML = "<strong>" + svc.name + "</strong><br><small style='color:#64748b'>" + svc.duration_minutes + " min</small>";
+              var right = document.createElement("strong");
+              right.textContent = svc.price > 0 ? "$" + Math.round(svc.price) : "";
+              btn.appendChild(left);
+              btn.appendChild(right);
+              btn.addEventListener("click", function () {
+                selectedService = svc;
+                document.querySelectorAll(".svc-btn").forEach(function (el) { el.classList.remove("active"); });
+                btn.classList.add("active");
+                loadSlots();
+              });
+              servicesList.appendChild(btn);
+            });
+          }
+          loadSlots();
+        })
+        .catch(function () {
+          agendaNameEl.textContent = "Error de conexión";
+          loadErr.textContent = "No se pudo cargar la agenda.";
+          loadErr.style.display = "block";
+        });
+
+      dateInput.addEventListener("change", loadSlots);
+
+      submitBtn.addEventListener("click", function () {
+        formErr.style.display = "none";
+        var clientName = document.getElementById("nameInput").value.trim();
+        var clientPhone = document.getElementById("phoneInput").value.trim();
+        var clientEmail = document.getElementById("emailInput").value.trim();
+        var notes = document.getElementById("notesInput").value.trim();
+
+        if (!selectedTime) {
+          formErr.textContent = "Elegí un horario disponible.";
+          formErr.style.display = "block";
+          return;
+        }
+        if (clientName.length < 2 || (!clientPhone && !clientEmail)) {
+          formErr.textContent = "Completá tu nombre y tu WhatsApp o correo.";
+          formErr.style.display = "block";
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Confirmando reserva...";
+        fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug: slug,
+            service_id: selectedService ? selectedService.id : null,
+            date: dateInput.value,
+            time: selectedTime,
+            client_name: clientName,
+            client_phone: clientPhone,
+            client_email: clientEmail,
+            notes: notes
+          })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.d.ok) {
+              formErr.textContent = (res.d && res.d.error) || "No se pudo completar la reserva.";
+              formErr.style.display = "block";
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Reservar turno";
+              loadSlots();
+              return;
+            }
+            var ap = res.d.appointment;
+            formArea.style.display = "none";
+            successArea.style.display = "block";
+            successSummary.textContent =
+              ap.title + " · " + ap.date + " a las " + ap.time + " hs en " + ap.agenda_name +
+              (ap.address ? " (" + ap.address + ")" : "");
+            if (res.d.gcal_url) {
+              gcalLink.href = res.d.gcal_url;
+            }
+          })
+          .catch(function () {
+            formErr.textContent = "Error de conexión al enviar la reserva.";
+            formErr.style.display = "block";
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Reservar turno";
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
